@@ -410,6 +410,36 @@ Only a direct change to a read file counts:
 its imports and unknowns don't spread to the reader.
 Values take `$1`… as in `edges`.
 
+A generator that imports an index of its own outputs can tie those
+outputs together.
+Say `scripts/convert-grammars.ts` imports `src/languages/index.js`,
+which imports `grammar-a.js` and `grammar-b.js`.
+Listing the generator in each grammar's `edges` makes
+`grammar-b.js` depend on `grammar-a.js`'s custom source through the
+generator and index.
+[`why`](cli.md#why) shows that chain.
+
+When each grammar depends on its own source and on the generator
+itself, not on the other grammars' sources, use a read for the
+generator and keep the source as an edge:
+
+```ts
+roots: ["src", "scripts", "tests"],
+edges: {
+  "src/languages/grammar-*.js": "scripts/custom-languages/$1.js",
+},
+reads: {
+  "src/languages/grammar-*.js": "scripts/convert-grammars.ts",
+},
+```
+
+With this mapping, a change to `scripts/custom-languages/a.js`
+selects tests that reach `grammar-a.js`, not those that only reach
+`grammar-b.js`.
+A change to the generator itself still selects both.
+Keep any genuine shared generator inputs in `edges` too:
+changes to the generator's imports don't propagate through `reads`.
+
 ### A key that names one file
 
 An `edges` or `reads` key with no wildcard names one file.
